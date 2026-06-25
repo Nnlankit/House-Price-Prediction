@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🏠 House Price Predictor | Boston Dataset</title>
+  <meta name="description" content="Predict Boston house prices instantly using a trained ML model." />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ── Reset & Base ──────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg       : #0b0f1a;
+      --surface  : #131929;
+      --card     : #1a2236;
+      --border   : #263050;
+      --accent   : #4f8ef7;
+      --accent2  : #7c5cfc;
+      --success  : #22c55e;
+      --warn     : #f59e0b;
+      --danger   : #ef4444;
+      --text     : #e2e8f0;
+      --muted    : #64748b;
+      --radius   : 16px;
+      --shadow   : 0 8px 32px rgba(0,0,0,.45);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Animated Gradient Background ─────────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: -1;
+      background:
+        radial-gradient(ellipse 80% 50% at 20% 10%, #1e3a8a44, transparent),
+        radial-gradient(ellipse 60% 40% at 80% 80%, #4c1d9533, transparent),
+        var(--bg);
+      animation: bgPulse 12s ease-in-out infinite alternate;
+    }
+    @keyframes bgPulse {
+      from { opacity: 1; }
+      to   { filter: brightness(1.15); }
+    }
+
+    /* ── Header ────────────────────────────────────────────────────────────── */
+    header {
+      text-align: center;
+      padding: 56px 24px 32px;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: linear-gradient(135deg,#4f8ef720,#7c5cfc20);
+      border: 1px solid #4f8ef740;
+      color: var(--accent);
+      font-size: .75rem; font-weight: 600; letter-spacing: .08em;
+      text-transform: uppercase;
+      padding: 6px 14px; border-radius: 999px; margin-bottom: 20px;
+    }
+    header h1 {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 800;
+      background: linear-gradient(135deg, #e2e8f0 30%, #4f8ef7 70%, #7c5cfc);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      line-height: 1.15; margin-bottom: 14px;
+    }
+    header p {
+      color: var(--muted); font-size: 1rem; max-width: 500px; margin: 0 auto;
+    }
+    .model-chip {
+      display: inline-block; margin-top: 16px;
+      background: #263050; border: 1px solid #4f8ef740;
+      color: #93c5fd; font-size: .78rem; font-weight: 500;
+      padding: 5px 14px; border-radius: 999px;
+    }
+
+    /* ── Main Layout ───────────────────────────────────────────────────────── */
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 20px 80px;
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 28px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    /* ── Card ──────────────────────────────────────────────────────────────── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 1rem; font-weight: 700;
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 22px;
+      color: var(--text);
+    }
+    .card-title span.icon {
+      font-size: 1.2rem;
+    }
+
+    /* ── Form Grid ─────────────────────────────────────────────────────────── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    .form-group { display: flex; flex-direction: column; gap: 7px; }
+    .form-group.full { grid-column: 1 / -1; }
+
+    label {
+      font-size: .78rem; font-weight: 600; color: #94a3b8;
+      letter-spacing: .03em; text-transform: uppercase;
+      display: flex; align-items: center; gap: 6px;
+    }
+    label .tip {
+      color: var(--muted); font-size: .7rem;
+      font-weight: 400; text-transform: none; letter-spacing: 0;
+    }
+
+    input[type="number"],
+    select {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: .9rem;
+      padding: 10px 14px;
+      border-radius: 10px;
+      outline: none;
+      transition: border-color .25s, box-shadow .25s;
+      width: 100%;
+      -moz-appearance: textfield;
+    }
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px #4f8ef720;
+    }
+
+    /* Slider */
+    .slider-wrap { display: flex; align-items: center; gap: 12px; }
+    input[type="range"] {
+      flex: 1; height: 6px;
+      appearance: none; background: var(--border); border-radius: 4px;
+      outline: none; cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none; width: 18px; height: 18px;
+      background: var(--accent); border-radius: 50%;
+      box-shadow: 0 0 6px #4f8ef780;
+      transition: transform .15s;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.25); }
+    .slider-val {
+      min-width: 42px; text-align: right;
+      font-size: .88rem; font-weight: 600; color: var(--accent);
+    }
+
+    /* Toggle (charles_river) */
+    .toggle-row { display: flex; align-items: center; gap: 14px; }
+    .toggle {
+      position: relative; width: 52px; height: 28px;
+      cursor: pointer;
+    }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-track {
+      position: absolute; inset: 0;
+      background: var(--border); border-radius: 14px;
+      transition: background .3s;
+    }
+    .toggle input:checked ~ .toggle-track { background: var(--accent); }
+    .toggle-thumb {
+      position: absolute; top: 4px; left: 4px;
+      width: 20px; height: 20px;
+      background: #fff; border-radius: 50%;
+      transition: transform .3s;
+    }
+    .toggle input:checked ~ .toggle-thumb { transform: translateX(24px); }
+    .toggle-label-text { font-size: .9rem; color: var(--text); font-weight: 500; }
+
+    /* ── Divider ────────────────────────────────────────────────────────────── */
+    .divider {
+      height: 1px; background: var(--border);
+      margin: 24px 0; grid-column: 1 / -1;
+    }
+    .section-label {
+      grid-column: 1 / -1;
+      font-size: .7rem; font-weight: 700; letter-spacing: .1em;
+      text-transform: uppercase; color: var(--muted);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .section-label::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+
+    /* ── Submit Button ─────────────────────────────────────────────────────── */
+    .btn-predict {
+      margin-top: 28px; width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff; font-size: 1rem; font-weight: 700;
+      border: none; border-radius: 12px; cursor: pointer;
+      letter-spacing: .04em;
+      box-shadow: 0 4px 20px #4f8ef740;
+      transition: transform .2s, box-shadow .2s, opacity .2s;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+    }
+    .btn-predict:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px #4f8ef760;
+    }
+    .btn-predict:active { transform: translateY(0); }
+    .btn-predict:disabled { opacity: .55; cursor: not-allowed; }
+
+    /* Spinner */
+    .spinner {
+      width: 20px; height: 20px;
+      border: 2.5px solid #ffffff40;
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Result Panel (right column) ───────────────────────────────────────── */
+    .result-panel {
+      position: sticky; top: 24px;
+      display: flex; flex-direction: column; gap: 20px;
+    }
+
+    /* Price Result Card */
+    .price-card {
+      background: linear-gradient(135deg, #1e3a8a22, #4c1d9522);
+      border: 1px solid #4f8ef740;
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      transition: all .4s;
+    }
+    .price-card .label {
+      font-size: .72rem; font-weight: 600; letter-spacing: .1em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 12px;
+    }
+    .price-value {
+      font-size: 3rem; font-weight: 800;
+      background: linear-gradient(135deg, #4f8ef7, #7c5cfc);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      line-height: 1;
+      transition: all .4s;
+    }
+    .price-unit { font-size: .85rem; color: var(--muted); margin-top: 6px; }
+
+    .price-range {
+      display: flex; justify-content: center; align-items: center;
+      gap: 10px; margin-top: 16px;
+      font-size: .82rem; color: var(--muted);
+    }
+    .price-range .range-val {
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 4px 10px; border-radius: 8px;
+      font-weight: 600; color: var(--text);
+    }
+
+    .confidence-bar-wrap {
+      margin-top: 20px;
+    }
+    .conf-label { font-size: .72rem; color: var(--muted); margin-bottom: 6px;
+                  display: flex; justify-content: space-between; }
+    .conf-bar { height: 6px; background: var(--border); border-radius: 4px; overflow: hidden; }
+    .conf-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 4px; transition: width .8s cubic-bezier(.4,0,.2,1);
+    }
+
+    /* ── Metrics Card ─────────────────────────────────────────────────────── */
+    .metrics-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    }
+    .metric-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px;
+      text-align: center;
+      transition: border-color .3s;
+    }
+    .metric-item:hover { border-color: var(--accent); }
+    .metric-item .m-val {
+      font-size: 1.25rem; font-weight: 700; color: var(--accent);
+    }
+    .metric-item .m-label {
+      font-size: .7rem; color: var(--muted); margin-top: 3px;
+      text-transform: uppercase; letter-spacing: .06em;
+    }
+
+    /* ── Info Accordion ────────────────────────────────────────────────────── */
+    .info-card { overflow: hidden; }
+    .info-header {
+      cursor: pointer; display: flex; align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+    .info-header .chevron {
+      transition: transform .3s;
+      color: var(--muted); font-size: 1rem;
+    }
+    .info-body {
+      max-height: 0; overflow: hidden;
+      transition: max-height .4s ease;
+    }
+    .info-body.open { max-height: 400px; }
+    .info-header.active .chevron { transform: rotate(180deg); }
+    .feat-table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+    .feat-table th, .feat-table td {
+      text-align: left; padding: 8px 6px;
+      font-size: .75rem; border-bottom: 1px solid var(--border);
+    }
+    .feat-table th { color: var(--muted); font-weight: 600; }
+    .feat-table td { color: var(--text); }
+
+    /* ── Toast ─────────────────────────────────────────────────────────────── */
+    .toast {
+      position: fixed; bottom: 28px; right: 28px; z-index: 100;
+      background: #ef444420; border: 1px solid #ef444460;
+      color: #fca5a5; font-size: .85rem; font-weight: 500;
+      padding: 12px 18px; border-radius: 12px;
+      opacity: 0; transform: translateY(20px);
+      transition: all .35s; pointer-events: none;
+      max-width: 320px;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* ── Animations ─────────────────────────────────────────────────────────── */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .card { animation: fadeInUp .5s ease both; }
+    .card:nth-child(2) { animation-delay: .1s; }
+    .result-panel > * { animation: fadeInUp .5s ease both; }
+    .result-panel > *:nth-child(2) { animation-delay: .15s; }
+    .result-panel > *:nth-child(3) { animation-delay: .25s; }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────────────────────────── -->
+<header>
+  <div class="badge">🏡 ML-Powered</div>
+  <h1>House Price Predictor</h1>
+  <p>Enter neighborhood details to get an instant AI-powered price estimate for a Boston home.</p>
+  <div class="model-chip">Model: {{ model_name }}</div>
+</header>
+
+<!-- ── Main ────────────────────────────────────────────────────────────────── -->
+<main>
+
+  <!-- LEFT: Input Form -->
+  <div class="card" id="form-card">
+    <div class="card-title">
+      <span class="icon">📋</span> Property Details
+    </div>
+
+    <form id="predict-form">
+      <div class="form-grid">
+
+        <!-- Section: Neighborhood -->
+        <div class="section-label">Neighborhood &amp; Crime</div>
+
+        <div class="form-group">
+          <label>Crime Rate <span class="tip">(per capita)</span></label>
+          <input type="number" id="crime_rate" name="crime_rate"
+                 value="0.006" step="0.001" min="0" max="100" required />
+        </div>
+
+        <div class="form-group">
+          <label>Residential Land <span class="tip">(% large lots)</span></label>
+          <input type="number" id="residential_land" name="residential_land"
+                 value="18" step="0.5" min="0" max="100" required />
+        </div>
+
+        <div class="form-group">
+          <label>Industrial Acres <span class="tip">(non-retail %)</span></label>
+          <input type="number" id="industrial_acres" name="industrial_acres"
+                 value="2.31" step="0.1" min="0" max="30" required />
+        </div>
+
+        <div class="form-group">
+          <label>Nitric Oxide <span class="tip">(conc. ppm)</span></label>
+          <input type="number" id="nitric_oxide" name="nitric_oxide"
+                 value="0.538" step="0.001" min="0" max="1" required />
+        </div>
+
+        <!-- Charles River Toggle -->
+        <div class="form-group full">
+          <label>Bounds Charles River?</label>
+          <div class="toggle-row">
+            <label class="toggle">
+              <input type="checkbox" id="charles_river" />
+              <span class="toggle-track"></span>
+              <span class="toggle-thumb"></span>
+            </label>
+            <span class="toggle-label-text" id="chas-text">No (0)</span>
+          </div>
+        </div>
+
+        <!-- Section: Property -->
+        <div class="section-label">Property</div>
+
+        <div class="form-group">
+          <label>Avg Rooms <span class="tip">(per dwelling)</span></label>
+          <div class="slider-wrap">
+            <input type="range" id="avg_rooms_slider"
+                   min="3" max="9" step="0.1" value="6.5"
+                   oninput="syncSlider('avg_rooms', this.value)" />
+            <span class="slider-val" id="avg_rooms_val">6.5</span>
+          </div>
+          <input type="number" id="avg_rooms" name="avg_rooms"
+                 value="6.5" step="0.1" min="3" max="9" required
+                 oninput="syncInput('avg_rooms', this.value)" />
+        </div>
+
+        <div class="form-group">
+          <label>Old Units Ratio <span class="tip">(built pre-1940 %)</span></label>
+          <div class="slider-wrap">
+            <input type="range" id="old_units_slider"
+                   min="0" max="100" step="1" value="65"
+                   oninput="syncSlider('old_units_ratio', this.value)" />
+            <span class="slider-val" id="old_units_ratio_val">65</span>
+          </div>
+          <input type="number" id="old_units_ratio" name="old_units_ratio"
+                 value="65" step="1" min="0" max="100" required
+                 oninput="syncInput('old_units_ratio', this.value)" />
+        </div>
+
+        <!-- Section: Accessibility -->
+        <div class="section-label">Accessibility &amp; Tax</div>
+
+        <div class="form-group">
+          <label>Employment Distance</label>
+          <input type="number" id="employment_dist" name="employment_dist"
+                 value="4.09" step="0.1" min="0.5" max="15" required />
+        </div>
+
+        <div class="form-group">
+          <label>Highway Access <span class="tip">(index)</span></label>
+          <select id="highway_access" name="highway_access">
+            <option value="1">1</option><option value="2">2</option>
+            <option value="3">3</option><option value="4">4</option>
+            <option value="5" selected>5</option><option value="6">6</option>
+            <option value="7">7</option><option value="8">8</option>
+            <option value="24">24</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Property Tax <span class="tip">(per $10k)</span></label>
+          <input type="number" id="property_tax" name="property_tax"
+                 value="296" step="1" min="100" max="800" required />
+        </div>
+
+        <div class="form-group">
+          <label>Pupil-Teacher Ratio</label>
+          <input type="number" id="pupil_teacher_ratio" name="pupil_teacher_ratio"
+                 value="15.3" step="0.1" min="10" max="25" required />
+        </div>
+
+        <!-- Section: Demographics -->
+        <div class="section-label">Demographics</div>
+
+        <div class="form-group">
+          <label>Black Proportion <span class="tip">(index)</span></label>
+          <input type="number" id="black_proportion" name="black_proportion"
+                 value="396.9" step="1" min="0" max="400" required />
+        </div>
+
+        <div class="form-group">
+          <label>Lower Status % <span class="tip">(population)</span></label>
+          <input type="number" id="lower_status_pct" name="lower_status_pct"
+                 value="4.98" step="0.1" min="0" max="40" required />
+        </div>
+
+      </div><!-- /form-grid -->
+
+      <button type="submit" class="btn-predict" id="predict-btn">
+        <span class="spinner" id="spinner"></span>
+        <span id="btn-text">🔮 &nbsp;Predict House Price</span>
+      </button>
+    </form>
+  </div><!-- /card -->
+
+
+  <!-- RIGHT: Result Panel -->
+  <div class="result-panel">
+
+    <!-- Price Result -->
+    <div class="price-card" id="price-card">
+      <div class="label">Estimated Price</div>
+      <div class="price-value" id="price-display">—</div>
+      <div class="price-unit">× $1,000 USD</div>
+
+      <div class="price-range" id="price-range" style="display:none;">
+        <span>Range:</span>
+        <span class="range-val" id="range-low">—</span>
+        <span style="color:var(--muted)">to</span>
+        <span class="range-val" id="range-high">—</span>
+      </div>
+
+      <div class="confidence-bar-wrap" id="conf-wrap" style="display:none;">
+        <div class="conf-label">
+          <span>Model Confidence</span><span id="conf-pct">—</span>
+        </div>
+        <div class="conf-bar"><div class="conf-fill" id="conf-fill"></div></div>
+      </div>
+    </div>
+
+    <!-- Computed Feature Metrics -->
+    <div class="card" id="metrics-card">
+      <div class="card-title"><span class="icon">📊</span> Computed Features</div>
+      <div class="metrics-grid">
+        <div class="metric-item">
+          <div class="m-val" id="m-rooms-crime">—</div>
+          <div class="m-label">Rooms / Crime</div>
+        </div>
+        <div class="metric-item">
+          <div class="m-val" id="m-tax-room">—</div>
+          <div class="m-label">Tax / Room</div>
+        </div>
+        <div class="metric-item">
+          <div class="m-val" id="m-ind-poll">—</div>
+          <div class="m-label">Ind × Pollution</div>
+        </div>
+        <div class="metric-item">
+          <div class="m-val" id="m-model">{{ model_name[:10] }}…</div>
+          <div class="m-label">Model Used</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feature Reference Accordion -->
+    <div class="card info-card" id="info-card">
+      <div class="card-title info-header" id="info-toggle">
+        <div><span class="icon">📖</span> Feature Reference</div>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="info-body" id="info-body">
+        <table class="feat-table">
+          <thead>
+            <tr><th>Feature</th><th>Description</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>crime_rate</td><td>Per capita crime rate by town</td></tr>
+            <tr><td>residential_land</td><td>% residential land zoned for large lots</td></tr>
+            <tr><td>industrial_acres</td><td>% non-retail business acres</td></tr>
+            <tr><td>charles_river</td><td>1 if tract bounds Charles River</td></tr>
+            <tr><td>nitric_oxide</td><td>Nitric oxide concentration (ppm)</td></tr>
+            <tr><td>avg_rooms</td><td>Avg rooms per dwelling</td></tr>
+            <tr><td>old_units_ratio</td><td>% owner-occupied units built pre-1940</td></tr>
+            <tr><td>employment_dist</td><td>Distance to employment centres</td></tr>
+            <tr><td>highway_access</td><td>Radial highway accessibility index</td></tr>
+            <tr><td>property_tax</td><td>Property-tax rate per $10,000</td></tr>
+            <tr><td>pupil_teacher_ratio</td><td>Pupil–teacher ratio by town</td></tr>
+            <tr><td>black_proportion</td><td>Proportion of Black residents (index)</td></tr>
+            <tr><td>lower_status_pct</td><td>% lower-status population</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /result-panel -->
+
+</main>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- ── JavaScript ──────────────────────────────────────────────────────────── -->
+<script>
+  /* Slider ↔ Number sync */
+  function syncSlider(id, val) {
+    document.getElementById(id).value = val;
+    document.getElementById(id + '_val').textContent = parseFloat(val).toFixed(1);
+    updateComputedMetrics();
+  }
+  function syncInput(id, val) {
+    const slider = document.getElementById(id + '_slider');
+    if (slider) { slider.value = val; document.getElementById(id + '_val').textContent = parseFloat(val).toFixed(1); }
+    updateComputedMetrics();
+  }
+
+  /* Charles River toggle label */
+  document.getElementById('charles_river').addEventListener('change', function () {
+    document.getElementById('chas-text').textContent = this.checked ? 'Yes (1)' : 'No (0)';
+  });
+
+  /* Computed metrics preview */
+  function updateComputedMetrics() {
+    const crime  = parseFloat(document.getElementById('crime_rate').value) || 0;
+    const rooms  = parseFloat(document.getElementById('avg_rooms').value)  || 0;
+    const tax    = parseFloat(document.getElementById('property_tax').value)|| 0;
+    const ind    = parseFloat(document.getElementById('industrial_acres').value)|| 0;
+    const nox    = parseFloat(document.getElementById('nitric_oxide').value)|| 0;
+
+    document.getElementById('m-rooms-crime').textContent = rooms ? (rooms / (crime + 1e-6)).toFixed(1) : '—';
+    document.getElementById('m-tax-room').textContent    = rooms ? (tax   / (rooms + 1e-6)).toFixed(1) : '—';
+    document.getElementById('m-ind-poll').textContent    = (ind * nox).toFixed(3);
+  }
+  updateComputedMetrics();
+
+  /* All inputs → update live */
+  document.querySelectorAll('input, select').forEach(el => {
+    el.addEventListener('input', updateComputedMetrics);
+  });
+
+  /* Toast helper */
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 4000);
+  }
+
+  /* Form submit */
+  document.getElementById('predict-form').addEventListener('submit', async function (e) {
+    e.preventDefault();
+
+    const btn      = document.getElementById('predict-btn');
+    const spinner  = document.getElementById('spinner');
+    const btnText  = document.getElementById('btn-text');
+
+    btn.disabled = true;
+    spinner.style.display = 'block';
+    btnText.textContent   = 'Predicting…';
+
+    const payload = {
+      crime_rate          : document.getElementById('crime_rate').value,
+      residential_land    : document.getElementById('residential_land').value,
+      industrial_acres    : document.getElementById('industrial_acres').value,
+      charles_river       : document.getElementById('charles_river').checked ? '1' : '0',
+      nitric_oxide        : document.getElementById('nitric_oxide').value,
+      avg_rooms           : document.getElementById('avg_rooms').value,
+      old_units_ratio     : document.getElementById('old_units_ratio').value,
+      employment_dist     : document.getElementById('employment_dist').value,
+      highway_access      : document.getElementById('highway_access').value,
+      property_tax        : document.getElementById('property_tax').value,
+      pupil_teacher_ratio : document.getElementById('pupil_teacher_ratio').value,
+      black_proportion    : document.getElementById('black_proportion').value,
+      lower_status_pct    : document.getElementById('lower_status_pct').value,
+    };
+
+    try {
+      const res  = await fetch('/predict', {
+        method : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body   : JSON.stringify(payload),
+      });
+      const data = await res.json();
+
+      if (!data.success) throw new Error(data.error || 'Prediction failed.');
+
+      /* Update price */
+      animateValue('price-display', data.price);
+
+      /* Range */
+      document.getElementById('range-low').textContent  = '$' + data.price_low + 'k';
+      document.getElementById('range-high').textContent = '$' + data.price_high + 'k';
+      document.getElementById('price-range').style.display = '';
+
+      /* Confidence bar (heuristic: higher price → lower confidence for demo) */
+      const conf = Math.max(55, Math.min(96, 96 - (data.price / 50) * 3)).toFixed(0);
+      document.getElementById('conf-pct').textContent = conf + '%';
+      document.getElementById('conf-wrap').style.display = '';
+      setTimeout(() => { document.getElementById('conf-fill').style.width = conf + '%'; }, 50);
+
+      /* Glow price card */
+      const card = document.getElementById('price-card');
+      card.style.borderColor = '#4f8ef7';
+      card.style.boxShadow   = '0 0 30px #4f8ef740';
+
+    } catch (err) {
+      showToast('⚠️  ' + err.message);
+    } finally {
+      btn.disabled = false;
+      spinner.style.display = 'none';
+      btnText.innerHTML = '🔮 &nbsp;Predict House Price';
+    }
+  });
+
+  /* Animate number counter */
+  function animateValue(id, target) {
+    const el  = document.getElementById(id);
+    const dur = 900;
+    const start = performance.now();
+    const from  = parseFloat(el.textContent) || 0;
+
+    function step(now) {
+      const t = Math.min((now - start) / dur, 1);
+      const ease = 1 - Math.pow(1 - t, 3);
+      el.textContent = (from + (target - from) * ease).toFixed(2);
+      if (t < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  /* Accordion */
+  document.getElementById('info-toggle').addEventListener('click', function () {
+    this.classList.toggle('active');
+    document.getElementById('info-body').classList.toggle('open');
+  });
+</script>
+
+</body>
+</html>

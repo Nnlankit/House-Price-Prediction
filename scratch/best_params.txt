@@ -1,0 +1,89 @@
+CELL SOURCE:
+# ── Gradient Boosting Tuning ──────────────────────────────────────────────────
+print('=' * 60)
+print('  Tuning: Gradient Boosting (RandomizedSearchCV)')
+print('=' * 60)
+
+gb_param_dist = {
+    'n_estimators'  : [100, 200, 300, 500],
+    'learning_rate' : [0.01, 0.05, 0.1, 0.2],
+    'max_depth'     : [3, 4, 5, 6],
+    'min_samples_split': [2, 5, 10],
+    'subsample'     : [0.7, 0.8, 0.9, 1.0],
+    'max_features'  : ['sqrt', 'log2', None]
+}
+
+gb_search = RandomizedSearchCV(
+    GradientBoostingRegressor(random_state=42),
+    param_distributions=gb_param_dist,
+    n_iter=30,
+    cv=5,
+    scoring='r2',
+    n_jobs=-1,
+    random_state=42,
+    verbose=1
+)
+gb_search.fit(X_train, y_train)
+
+print(f'\n  Best Params : {gb_search.best_params_}')
+print(f'  Best CV R²  : {gb_search.best_score_:.4f}')
+best_gb = gb_search.best_estimator_
+CELL OUTPUTS:
+--------------------------------------------------
+CELL SOURCE:
+# ── XGBoost Tuning (if available) ────────────────────────────────────────────
+if xgb_available:
+    print('=' * 60)
+    print('  Tuning: XGBoost (RandomizedSearchCV)')
+    print('=' * 60)
+
+    xgb_param_dist = {
+        'n_estimators'    : [100, 200, 300, 500],
+        'learning_rate'   : [0.01, 0.05, 0.1, 0.2],
+        'max_depth'       : [3, 4, 5, 6, 8],
+        'subsample'       : [0.6, 0.7, 0.8, 0.9, 1.0],
+        'colsample_bytree': [0.6, 0.7, 0.8, 1.0],
+        'reg_alpha'       : [0, 0.1, 0.5, 1.0],
+        'reg_lambda'      : [1.0, 1.5, 2.0]
+    }
+
+    xgb_search = RandomizedSearchCV(
+        XGBRegressor(random_state=42, verbosity=0),
+        param_distributions=xgb_param_dist,
+        n_iter=30,
+        cv=5,
+        scoring='r2',
+        n_jobs=-1,
+        random_state=42,
+        verbose=1
+    )
+    xgb_search.fit(X_train, y_train)
+
+    print(f'\n  Best Params : {xgb_search.best_params_}')
+    print(f'  Best CV R²  : {xgb_search.best_score_:.4f}')
+    best_xgb = xgb_search.best_estimator_
+else:
+    print('⚠️  XGBoost not available, skipping XGBoost tuning.')
+CELL OUTPUTS:
+--------------------------------------------------
+CELL SOURCE:
+tuned_models = {
+    'Random Forest (Tuned)'    : best_rf,
+    'Gradient Boosting (Tuned)': best_gb,
+    'Extra Trees (Tuned)'      : best_et,
+    'Ridge (Tuned)'            : best_ridge,
+}
+if xgb_available:
+    tuned_models['XGBoost (Tuned)'] = best_xgb
+
+tuned_results = []
+print('Evaluating tuned models...\n')
+for name, model in tuned_models.items():
+    res = evaluate_model(name, model, X_train, X_test, y_train, y_test)
+    tuned_results.append(res)
+    print(f"  {name:30s}  R²={res['R²']:.4f}  RMSE={res['RMSE']:.4f}")
+
+tuned_df = pd.DataFrame(tuned_results).sort_values('R²', ascending=False).reset_index(drop=True)
+print('\n✅ Tuned model evaluation complete!')
+CELL OUTPUTS:
+--------------------------------------------------
